@@ -147,15 +147,15 @@ same conditions. This is a reading of the texts, not a lawyer's opinion.
 
 **Six addresses get a shortcut** to the section of the home page that answers
 them: `/offres/` and `/tarifs/` to `/#offers` (the prices are on the offer
-cards), `/ateliers/` to `/#workshops`, `/contact/` to `/#contact`,
-`/en/offers/` to `/en/#offers`, and `/enquete/` to `/#top`. The last two were
-not on the audit's list: `/en/offers/` is the parent of the English offer pages,
-the same dead end as `/offres/`, and `/enquete/` is the field study's old address
-([ADR 36](0036-the-site-sells-again.md)). None of them is in `src/routes.ts`. They answer 301 with `no-store`, like every other
-redirect here, and before the canonical-spelling redirect, so `/offres` or
-`/fr/offres/` take one hop. A query string is kept, ahead of the fragment. The
-day the Workshops get a page of their own
-([ADR 27](0027-software-engineer-and-the-workshops-as-the-way-in.md)), their
+cards), `/ateliers/` to `/#workshops`, `/contact/` to `/#contact`, `/en/offers/`
+to `/en/#offers`, and `/enquete/` to `/#top`. The last two were not on the
+audit's list: `/en/offers/` is the parent of the English offer pages, the same
+dead end as `/offres/`, and `/enquete/` is the field study's old address ([ADR
+36](0036-the-site-sells-again.md)). None of them is in `src/routes.ts`. They
+answer 301 with `no-store`, like every other redirect here, and before the
+canonical-spelling redirect, so `/offres` or `/fr/offres/` take one hop. A query
+string is kept, ahead of the fragment. The day the Workshops get a page of their
+own ([ADR 27](0027-software-engineer-and-the-workshops-as-the-way-in.md)), their
 line goes.
 
 ## How to read the numbers
