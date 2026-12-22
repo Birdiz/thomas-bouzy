@@ -180,6 +180,7 @@ test('sends the addresses people guess to their section of the home page', async
     '/ateliers/': '/#workshops',
     '/contact/': '/#contact',
     '/en/offers/': '/en/#offers',
+    '/enquete/': '/#top',
   };
 
   for (const [from, to] of Object.entries(shortcuts)) {

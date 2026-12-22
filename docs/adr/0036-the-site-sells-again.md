@@ -30,5 +30,7 @@ Git history keeps the code.
 - The build and the server read neither `OFFERS_PUBLISHED` nor
   `PUBLIC_SURVEY_API_ORIGIN`. Either can be removed from the service.
 - The redirects were 302s sent with `no-store`, so no browser remembers them and
-  the old addresses answer at once. `/enquete/` answers a 404.
+  the old addresses answer at once.
+- `/enquete/` may have been shared or printed, so it redirects to the top of the
+  home page, as one more shortcut of ADR 29, rather than answering a 404.
 - The home pages' sitemap dates move to the day of the return.
