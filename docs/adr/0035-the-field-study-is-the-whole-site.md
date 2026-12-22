@@ -1,6 +1,6 @@
 # 35. The field study is the whole site
 
-- Status: accepted, implemented 2026-11-27
+- Status: superseded by [ADR 36](0036-the-site-sells-again.md), 2026-12-22
 - Date: 2026-11-27
 - Supersedes, while `OFFERS_PUBLISHED` is not true, the home page, the English
   pages and the copy rule "the page asks, it does not sell" of

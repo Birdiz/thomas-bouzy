@@ -4,16 +4,8 @@ import { ACHIEVEMENT_IDS, OFFER_IDS, REFERENCES, SITUATIONS } from '../../src/co
 import { fromPrice } from '../../src/content/prices.ts';
 import { formatEuros } from '../../src/lib/money.ts';
 import { homePath, pathOf } from '../../src/routes.ts';
-import { CONTACT, OFFERS_PUBLISHED } from '../../src/site.ts';
+import { CONTACT } from '../../src/site.ts';
 import { expect, PATHS, test } from './fixtures.ts';
-
-// The page about Thomas: while the catalogue is hidden, the build serves the
-// field study alone, at this page's address (ADR 35), and
-// tests/e2e/field-study-site.spec.ts holds what it says instead.
-test.skip(
-  !OFFERS_PUBLISHED,
-  'The home page is the field study while the catalogue is hidden (ADR 35)',
-);
 
 const PHONE_PATTERNS = [/\+33632134547/, /0632134547/, /06 32 13 45 47/, /\+33 6 32 13 45 47/];
 

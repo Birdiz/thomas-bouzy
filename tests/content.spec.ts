@@ -1357,11 +1357,9 @@ describe('a site short enough to be read (ADR 18)', () => {
   // second booking box and half of "Who picks up" left the page (ADR 31): a
   // ceiling left where it was invites the words back. The count includes the
   // Achievements folded under the References, which the page still serves.
-  // The field study's page has its own ceiling, its form's labels left out: they
-  // are an interface, not prose (ADR 34).
-  const BUDGET: Record<string, number> = { home: 1320, partners: 220, survey: 260 };
+  const BUDGET: Record<string, number> = { home: 1320, partners: 220 };
   const OFFER_BUDGET = 400;
-  const NOT_PROSE = /^\$\.(meta|a11y|schema|languages|footer|estimator|offerPage|offers|form)\b/;
+  const NOT_PROSE = /^\$\.(meta|a11y|schema|languages|footer|estimator|offerPage|offers)\b/;
 
   const wordsOf = (content: unknown) =>
     [...walkStrings(content)]
