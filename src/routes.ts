@@ -1,5 +1,5 @@
-import { OFFER_IDS, type OfferId } from './content/offers.ts';
-import { DEFAULT_LOCALE, LOCALES, type Locale, OFFERS_PUBLISHED } from './site.ts';
+import type { OfferId } from './content/offers.ts';
+import { DEFAULT_LOCALE, LOCALES, type Locale } from './site.ts';
 
 /**
  * Every page the site serves, and the locales it exists in.
@@ -16,7 +16,7 @@ import { DEFAULT_LOCALE, LOCALES, type Locale, OFFERS_PUBLISHED } from './site.t
  * does not exist: its header links to the other language's home page instead,
  * and says so (ADR 28).
  */
-export type PageId = 'home' | 'about' | OfferId | 'partners' | 'public-sector' | 'survey';
+export type PageId = 'home' | 'about' | OfferId | 'partners' | 'public-sector';
 
 export interface Page {
   id: PageId;
@@ -47,31 +47,7 @@ export const PAGES: readonly Page[] = [
   { id: 'partners', paths: { fr: '/partenaires/' } },
   // Local authorities and public bodies: French, like the buyers.
   { id: 'public-sector', paths: { fr: '/collectivites/' } },
-  // The field study: French only, like the organisations it asks (ADR 34).
-  { id: 'survey', paths: { fr: '/enquete/' } },
 ];
-
-/**
- * The pages that sell: every Offer, the Partners and the public sector. They
- * are built only while the catalogue is published (`OFFERS_PUBLISHED`, ADR 34).
- */
-export const CATALOGUE: readonly PageId[] = [...OFFER_IDS, 'partners', 'public-sector'];
-
-/**
- * The site while the catalogue is hidden: the field study alone, its page
- * served at the French home page's address (ADR 35). Every other page and
- * locale is set aside with the catalogue, About and the English home page
- * included: all they said was who Thomas is and what he sells.
- */
-const FIELD_STUDY_SITE: readonly Page[] = [{ id: 'survey', paths: { fr: '/' } }];
-
-/** The pages a build serves, given whether the catalogue is published. */
-export function publishedPages(offersPublished: boolean): readonly Page[] {
-  return offersPublished ? PAGES : FIELD_STUDY_SITE;
-}
-
-/** The pages this build serves. */
-const PUBLISHED = publishedPages(OFFERS_PUBLISHED);
 
 /** One served URL: a page, in one of its locales. */
 export interface Route {
@@ -80,37 +56,13 @@ export interface Route {
   path: string;
 }
 
-/** The URLs of some pages, in their order, locales in `LOCALES` order. */
-export function routesOf(pages: readonly Page[]): Route[] {
-  return pages.flatMap((page) =>
-    LOCALES.flatMap((locale) => {
-      const path = page.paths[locale];
-      return path ? [{ page, locale, path }] : [];
-    }),
-  );
-}
-
 /** Every URL the build emits, in registry order, locales in `LOCALES` order. */
-export const ROUTES: readonly Route[] = routesOf(PUBLISHED);
-
-/**
- * Where each registered address this build does not serve sends its readers:
- * the home page in its locale, or the French one where that locale has none
- * in this build. The addresses of the hidden pages were shared before they
- * were hidden (ADR 34); a 404 would tell those readers the page is gone for
- * good. The build writes this map for the server (astro.config.mjs), which
- * answers each path with a 302.
- */
-export function hiddenRedirects(offersPublished: boolean): Record<string, string> {
-  const served = new Set(routesOf(publishedPages(offersPublished)).map((route) => route.path));
-  const home = (locale: Locale) =>
-    served.has(homePath(locale)) ? homePath(locale) : homePath(DEFAULT_LOCALE);
-  return Object.fromEntries(
-    routesOf(PAGES)
-      .filter((route) => !served.has(route.path))
-      .map((route) => [route.path, home(route.locale)]),
-  );
-}
+export const ROUTES: readonly Route[] = PAGES.flatMap((page) =>
+  LOCALES.flatMap((locale) => {
+    const path = page.paths[locale];
+    return path ? [{ page, locale, path }] : [];
+  }),
+);
 
 export function getPage(id: PageId): Page {
   const page = PAGES.find((candidate) => candidate.id === id);
@@ -118,30 +70,16 @@ export function getPage(id: PageId): Page {
   return page;
 }
 
-/**
- * Where a page lives in a locale, or undefined if it does not exist there —
- * nor in this build: a hidden page has no path, so a link left to one fails
- * the build in `linkTo` instead of shipping a dead end. While the catalogue is
- * hidden, the field study's page lives at the root (ADR 35).
- */
+/** Where a page lives in a locale, or undefined if it does not exist there. */
 export function pathOf(id: PageId, locale: Locale): string | undefined {
-  return PUBLISHED.find((page) => page.id === id)?.paths[locale];
+  return getPage(id).paths[locale];
 }
 
-/**
- * The address of a locale's home page: the root of that locale, whichever page
- * this build serves there, or none (`isServed`). The header and the 404 lean
- * on it.
- */
+/** The home page always exists in every locale; the header and the 404 lean on it. */
 export function homePath(locale: Locale): string {
-  const path = getPage('home').paths[locale];
+  const path = pathOf('home', locale);
   if (!path) throw new Error(`The home page has no ${locale} path`);
   return path;
-}
-
-/** Whether this build serves a page at a root-relative path. */
-export function isServed(path: string): boolean {
-  return routeAt(path) !== undefined;
 }
 
 /** Where a link to a page goes from a page in `locale`, and in which language it lands. */

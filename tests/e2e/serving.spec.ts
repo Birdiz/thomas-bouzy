@@ -1,5 +1,4 @@
-import { hiddenRedirects, isServed } from '../../src/routes.ts';
-import { CONTACT, OFFERS_PUBLISHED } from '../../src/site.ts';
+import { CONTACT } from '../../src/site.ts';
 import { expect, PATHS, test } from './fixtures.ts';
 
 /**
@@ -56,13 +55,9 @@ test('pins every inline script in the CSP instead of allowing unsafe-inline', as
     await expect(page.locator('h1')).toBeVisible();
   }
 
-  // The phone number's reveal runs a script too, on the page that has it: the
-  // field study, alone while the catalogue is hidden, has none (ADR 35).
-  if (isServed('/en/')) {
-    await page.goto('/en/');
-    await page.getByRole('button', { name: 'Show phone number' }).click();
-    await expect(page.getByRole('link', { name: '+33 6 32 13 45 47' })).toBeVisible();
-  }
+  await page.goto('/en/');
+  await page.getByRole('button', { name: 'Show phone number' }).click();
+  await expect(page.getByRole('link', { name: '+33 6 32 13 45 47' })).toBeVisible();
   expect(violations).toEqual([]);
 });
 
@@ -103,28 +98,17 @@ test('serves a real 404 page, with a 404 status', async ({ page, request }) => {
   await page.goto('/definitely-not-a-page');
   await expect(page.getByRole('heading', { name: 'Rien ici' })).toBeVisible();
   // Not a dead end (ADR 28): the site's header, menu and booking button, then
-  // the ways back in. While the catalogue is hidden, the field study is the
-  // whole site (ADR 35): the name, and the way back to it.
+  // four ways back in.
+  await expect(page.locator('.site-header .site-nav a')).not.toHaveCount(0);
+  await expect(page.locator('.site-header .btn-primary')).toHaveAttribute('href', CONTACT.booking);
   const ways = page.locator('main a');
-  if (OFFERS_PUBLISHED) {
-    await expect(page.locator('.site-header .site-nav a')).not.toHaveCount(0);
-    await expect(page.locator('.site-header .btn-primary')).toHaveAttribute(
-      'href',
-      CONTACT.booking,
-    );
-    expect(await ways.evaluateAll((links) => links.map((l) => l.getAttribute('href')))).toEqual([
-      '/',
-      '/#workshops',
-      '/#offers',
-      '/en/',
-    ]);
-    await expect(page.getByRole('link', { name: 'Back to the home page' })).toBeVisible();
-  } else {
-    await expect(page.locator('.site-header a')).toHaveCount(1);
-    expect(await ways.evaluateAll((links) => links.map((l) => l.getAttribute('href')))).toEqual([
-      '/',
-    ]);
-  }
+  expect(await ways.evaluateAll((links) => links.map((l) => l.getAttribute('href')))).toEqual([
+    '/',
+    '/#workshops',
+    '/#offers',
+    '/en/',
+  ]);
+  await expect(page.getByRole('link', { name: 'Back to the home page' })).toBeVisible();
 });
 
 test('refuses to serve anything outside the site root', async ({ request }) => {
@@ -150,14 +134,10 @@ test('answers a malformed URL with 400 and keeps serving', async ({ request }) =
 test('serves one URL per page, and 301s the other spellings', async ({ baseURL, request }) => {
   const redirects: Record<string, string> = {
     '/index.html': '/',
-    // The English pages, where this build serves them: while the catalogue is
-    // hidden, their addresses answer a 302 to the home page (ADR 35).
-    ...(isServed('/en/') && {
-      '/en': '/en/',
-      '/en/index.html': '/en/',
-      '/en//': '/en/',
-      '//en/': '/en/',
-    }),
+    '/en': '/en/',
+    '/en/index.html': '/en/',
+    '/en//': '/en/',
+    '//en/': '/en/',
     '///': '/',
     // French moved from /fr/ to the root (ADR 15): the old spellings follow it.
     '/fr': '/',
@@ -194,15 +174,12 @@ test('sends the addresses people guess to their section of the home page', async
 }) => {
   // The audit found them answering 404 (ADR 29). None is a page: a page
   // registered at one of them would be shadowed by the redirect.
-  // While the catalogue is hidden, they go to the home page instead, which
-  // has no section to land on, with a 302 (ADR 35): the next test holds them.
-  test.skip(!OFFERS_PUBLISHED, 'The home page is the field study while the catalogue is hidden');
   const shortcuts: Record<string, string> = {
     '/offres/': '/#offers',
     '/tarifs/': '/#offers',
     '/ateliers/': '/#workshops',
-    '/en/offers/': '/en/#offers',
     '/contact/': '/#contact',
+    '/en/offers/': '/en/#offers',
   };
 
   for (const [from, to] of Object.entries(shortcuts)) {
@@ -221,49 +198,8 @@ test('sends the addresses people guess to their section of the home page', async
   }
 
   // The query string survives, before the fragment where it still means something.
-  const tagged = await request.get('/contact/?utm_source=card', { maxRedirects: 0 });
-  expect(tagged.headers().location).toBe('/?utm_source=card#contact');
-});
-
-test('sends every address the field study set aside to the home page, for now (ADR 35)', async ({
-  request,
-}) => {
-  test.skip(OFFERS_PUBLISHED, 'The catalogue is published');
-  const hidden: Record<string, string> = {
-    ...hiddenRedirects(false),
-    '/offres/': '/',
-    '/tarifs/': '/',
-    '/ateliers/': '/',
-    '/contact/': '/',
-    '/en/offers/': '/',
-  };
-  expect(Object.keys(hidden)).toContain('/offres/audit/');
-  expect(hidden['/partenaires/']).toBe('/');
-  // About, the English pages and the field study's own address go too: the
-  // field study is served at the home page's (ADR 35).
-  for (const path of ['/a-propos/', '/en/', '/en/about/', '/en/offers/audit/', '/enquete/']) {
-    expect(hidden[path], path).toBe('/');
-  }
-
-  for (const [from, to] of Object.entries(hidden)) {
-    expect(PATHS, `${from} is still served`).not.toContain(from);
-    for (const spelling of [from, from.slice(0, -1), `/fr${from}`]) {
-      const response = await request.get(spelling, { maxRedirects: 0 });
-      // Temporary: the pages come back once the field study has spoken.
-      expect(response.status(), `${spelling} was not redirected`).toBe(302);
-      expect(response.headers().location).toBe(to);
-      expect(response.headers()['cache-control']).toBe('no-store');
-    }
-  }
-
-  const tagged = await request.get('/offres/audit/?utm_source=card', { maxRedirects: 0 });
-  expect(tagged.headers().location).toBe('/?utm_source=card');
-});
-
-test('keeps the catalogue manifest to itself', async ({ request }) => {
-  const response = await request.get('/_catalogue.json', { maxRedirects: 0 });
-  expect(response.status()).toBe(404);
-  expect(await response.text()).not.toContain('redirects');
+  const tagged = await request.get('/offres/?utm_source=card', { maxRedirects: 0 });
+  expect(tagged.headers().location).toBe('/?utm_source=card#offers');
 });
 
 test('counts the booking click on its way to cal.com, and nothing caches the hop', async ({
@@ -287,7 +223,7 @@ test('counts the booking click on its way to cal.com, and nothing caches the hop
 
 test('keeps the query string across a normalising redirect', async ({ request }) => {
   for (const [from, to] of [
-    ...(isServed('/en/') ? ([['/en?utm_source=x', '/en/?utm_source=x']] as const) : []),
+    ['/en?utm_source=x', '/en/?utm_source=x'],
     ['/fr/?utm_source=x', '/?utm_source=x'],
   ] as const) {
     const response = await request.get(from, { maxRedirects: 0 });
