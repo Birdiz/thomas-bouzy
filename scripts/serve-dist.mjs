@@ -93,6 +93,8 @@ const SHORTCUTS = new Map([
   ['/contact/', '/#contact'],
   // The parent of the English offer pages: the same dead end as /offres/.
   ['/en/offers/', '/en/#offers'],
+  // The field study's old address, which may have been shared (ADR 36).
+  ['/enquete/', '/#top'],
 ]);
 
 const TYPES = {
